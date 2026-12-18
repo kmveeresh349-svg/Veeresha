@@ -1,0 +1,321 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'kmveeresh349@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.preferredLanguage in ['en', 'kn'] &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 24));
+    }
+
+    function isValidEbook(data) {
+      return data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 120 &&
+             data.titleKn is string && data.titleKn.size() >= 1 && data.titleKn.size() <= 120 &&
+             data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+             data.category in ['DIGITAL_MARKETING', 'ONLINE_EARNING', 'BUSINESS_IDEAS', 'DESIGN_SELLING_GUIDES'] &&
+             data.descriptionEn is string && data.descriptionEn.size() >= 1 && data.descriptionEn.size() <= 2000 &&
+             data.descriptionKn is string && data.descriptionKn.size() >= 1 && data.descriptionKn.size() <= 2000 &&
+             data.priceInr is int && data.priceInr >= 0 && data.priceInr <= 100000 &&
+             data.originalPriceInr is int && data.originalPriceInr >= data.priceInr && data.originalPriceInr <= 100000 &&
+             data.languageTag in ['EN', 'KN', 'EN_KN'] &&
+             data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 5000 &&
+             data.fileSizeLabel is string && data.fileSizeLabel.size() >= 1 && data.fileSizeLabel.size() <= 30 &&
+             data.coverImageKey is string && data.coverImageKey.size() >= 1 && data.coverImageKey.size() <= 500 &&
+             data.previewTextEn is string && data.previewTextEn.size() <= 1500 &&
+             data.previewTextKn is string && data.previewTextKn.size() <= 1500 &&
+             (data.rating is float || data.rating is int) && data.rating >= 0 && data.rating <= 5 &&
+             data.featured is bool &&
+             data.published is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidEbookAsset(data) {
+      return data.pdfSourceType in ['BUNDLED_PRO_PDF', 'HTTPS_URL'] &&
+             data.pdfUrl is string && data.pdfUrl.size() >= 1 && data.pdfUrl.size() <= 1000 &&
+             (!('sampleSummary' in data) || (data.sampleSummary is string && data.sampleSummary.size() <= 1000)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+             data.ebookId is string && isValidId(data.ebookId) &&
+             data.ebookTitle is string && data.ebookTitle.size() >= 1 && data.ebookTitle.size() <= 120 &&
+             data.amountInr is int && data.amountInr >= 0 && data.amountInr <= 100000 &&
+             data.upiTransactionRef is string && data.upiTransactionRef.size() <= 80 &&
+             data.paymentMethod == 'UPI' &&
+             data.status in ['PENDING_VERIFICATION', 'VERIFIED', 'REJECTED'] &&
+             (!('verificationNote' in data) || (data.verificationNote is string && data.verificationNote.size() <= 300));
+    }
+
+    function isValidLibraryEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.ebookId is string && isValidId(data.ebookId) &&
+             data.orderId is string && isValidId(data.orderId) &&
+             data.ebookTitle is string && data.ebookTitle.size() >= 1 && data.ebookTitle.size() <= 120 &&
+             data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+             data.coverImageKey is string && data.coverImageKey.size() >= 1 && data.coverImageKey.size() <= 500 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.languageTag is string && data.languageTag.size() >= 1 && data.languageTag.size() <= 10 &&
+             data.lastOpenedPage is int && data.lastOpenedPage >= 0 && data.lastOpenedPage <= 5000 &&
+             data.grantedAt is timestamp && data.grantedAt <= request.time;
+    }
+
+    function isValidStoreConfig(data) {
+      return data.merchantUpiId is string && data.merchantUpiId.size() >= 3 && data.merchantUpiId.size() <= 100 &&
+             data.merchantName is string && data.merchantName.size() >= 1 && data.merchantName.size() <= 80 &&
+             data.verificationEndpointUrl is string && data.verificationEndpointUrl.size() <= 300 &&
+             data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 160 &&
+             data.supportPhone is string && data.supportPhone.size() >= 3 && data.supportPhone.size() <= 30 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 5 && data.message.size() <= 1500 &&
+             (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128)) &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1000));
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phoneNumber', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (request.auth.uid == userId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'preferredLanguage', 'updatedAt']))
+                       );
+
+      allow delete: if isAdmin();
+
+      match /library/{ebookId} {
+        allow get: if isSignedIn() && isValidId(ebookId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+        allow create: if isAdmin() &&
+                         isValidId(ebookId) &&
+                         isValidLibraryEntry(incoming()) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'ebookId', 'orderId', 'ebookTitle', 'author', 'coverImageKey', 'category', 'languageTag', 'lastOpenedPage', 'grantedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ebookId', 'orderId', 'ebookTitle', 'author', 'coverImageKey', 'category', 'languageTag', 'lastOpenedPage', 'grantedAt']) &&
+                         exists(/databases/$(database)/documents/ebooks/$(ebookId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(ebookId) &&
+                         isValidLibraryEntry(incoming()) &&
+                         (
+                           isAdmin() ||
+                           (request.auth.uid == userId &&
+                            incoming().userId == existing().userId &&
+                            incoming().ebookId == existing().ebookId &&
+                            incoming().orderId == existing().orderId &&
+                            incoming().grantedAt == existing().grantedAt &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['lastOpenedPage']))
+                         );
+
+        allow delete: if isAdmin() && isValidId(ebookId);
+      }
+    }
+
+    match /ebooks/{ebookId} {
+      allow get: if isSignedIn() && isValidId(ebookId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+
+      allow create: if isAdmin() &&
+                       isValidId(ebookId) &&
+                       isValidEbook(incoming()) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'titleEn', 'titleKn', 'author', 'category', 'descriptionEn', 'descriptionKn',
+                         'priceInr', 'originalPriceInr', 'languageTag', 'pageCount', 'fileSizeLabel',
+                         'coverImageKey', 'previewTextEn', 'previewTextKn', 'rating', 'featured',
+                         'published', 'createdBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'titleEn', 'titleKn', 'author', 'category', 'descriptionEn', 'descriptionKn',
+                         'priceInr', 'originalPriceInr', 'languageTag', 'pageCount', 'fileSizeLabel',
+                         'coverImageKey', 'previewTextEn', 'previewTextKn', 'rating', 'featured',
+                         'published', 'createdBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+                       isValidId(ebookId) &&
+                       isValidEbook(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'titleEn', 'titleKn', 'author', 'category', 'descriptionEn', 'descriptionKn',
+                         'priceInr', 'originalPriceInr', 'languageTag', 'pageCount', 'fileSizeLabel',
+                         'coverImageKey', 'previewTextEn', 'previewTextKn', 'rating', 'featured',
+                         'published', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(ebookId);
+    }
+
+    match /ebook_assets/{ebookId} {
+      allow get: if isSignedIn() && isValidId(ebookId) && (
+        isAdmin() ||
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)/library/$(ebookId))
+      );
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(ebookId) &&
+                       isValidEbookAsset(incoming()) &&
+                       incoming().keys().hasAll(['pdfSourceType', 'pdfUrl', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['pdfSourceType', 'pdfUrl', 'sampleSummary', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/ebooks/$(ebookId));
+
+      allow update: if isAdmin() &&
+                       isValidId(ebookId) &&
+                       isValidEbookAsset(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['pdfSourceType', 'pdfUrl', 'sampleSummary', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(ebookId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING_VERIFICATION' &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'ebookId', 'ebookTitle', 'amountInr', 'upiTransactionRef', 'paymentMethod', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'ebookId', 'ebookTitle', 'amountInr', 'upiTransactionRef', 'paymentMethod', 'status', 'verificationNote', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/ebooks/$(incoming().ebookId)) &&
+                       incoming().amountInr == get(/databases/$(database)/documents/ebooks/$(incoming().ebookId)).data.priceInr;
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().userEmail == existing().userEmail &&
+                       incoming().ebookId == existing().ebookId &&
+                       incoming().ebookTitle == existing().ebookTitle &&
+                       incoming().amountInr == existing().amountInr &&
+                       incoming().paymentMethod == existing().paymentMethod &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status == 'PENDING_VERIFICATION' &&
+                           incoming().status == 'PENDING_VERIFICATION' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['upiTransactionRef', 'verificationNote', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if false;
+    }
+
+    match /store_config/{configId} {
+      allow get: if isSignedIn() && configId == 'payment';
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+                               configId == 'payment' &&
+                               isValidStoreConfig(incoming()) &&
+                               incoming().keys().hasAll(['merchantUpiId', 'merchantName', 'verificationEndpointUrl', 'supportEmail', 'supportPhone', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['merchantUpiId', 'merchantName', 'verificationEndpointUrl', 'supportEmail', 'supportPhone', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       !('adminReply' in incoming()) &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'subject', 'message', 'orderId', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+                       isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().userEmail == existing().userEmail &&
+                       incoming().subject == existing().subject &&
+                       incoming().message == existing().message &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+  }
+}

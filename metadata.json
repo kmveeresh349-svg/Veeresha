@@ -1,0 +1,6 @@
+{
+  "name": "E-BOOK Digital Store",
+  "description": "Premium Android eBook digital bookstore with Kannada and English support, UPI checkout, backend payment verification, library access, and admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

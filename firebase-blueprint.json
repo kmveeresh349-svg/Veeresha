@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered customer profile with language preference.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Full name of the reader" },
+        "email": { "type": "string", "description": "Verified Google account email" },
+        "phoneNumber": { "type": "string", "description": "Optional contact phone number" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "kn"], "description": "UI language preference" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "email", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "Ebook": {
+      "title": "Ebook",
+      "description": "Public eBook catalog listing with bilingual English and Kannada metadata.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string" },
+        "titleKn": { "type": "string" },
+        "author": { "type": "string" },
+        "category": { "type": "string", "enum": ["DIGITAL_MARKETING", "ONLINE_EARNING", "BUSINESS_IDEAS", "DESIGN_SELLING_GUIDES"] },
+        "descriptionEn": { "type": "string" },
+        "descriptionKn": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "originalPriceInr": { "type": "integer" },
+        "languageTag": { "type": "string", "enum": ["EN", "KN", "EN_KN"] },
+        "pageCount": { "type": "integer" },
+        "fileSizeLabel": { "type": "string" },
+        "coverImageKey": { "type": "string" },
+        "previewTextEn": { "type": "string" },
+        "previewTextKn": { "type": "string" },
+        "rating": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleEn", "titleKn", "author", "category", "descriptionEn", "descriptionKn",
+        "priceInr", "originalPriceInr", "languageTag", "pageCount", "fileSizeLabel",
+        "coverImageKey", "previewTextEn", "previewTextKn", "rating", "featured",
+        "published", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "EbookAsset": {
+      "title": "EbookAsset",
+      "description": "Protected PDF delivery metadata accessible only to Admins and verified buyers.",
+      "type": "object",
+      "properties": {
+        "pdfSourceType": { "type": "string", "enum": ["BUNDLED_PRO_PDF", "HTTPS_URL"] },
+        "pdfUrl": { "type": "string" },
+        "sampleSummary": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pdfSourceType", "pdfUrl", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "UPI payment order requiring backend or admin verification before PDF delivery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "ebookId": { "type": "string" },
+        "ebookTitle": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "upiTransactionRef": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["UPI"] },
+        "status": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"] },
+        "verificationNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "ebookId", "ebookTitle", "amountInr", "upiTransactionRef", "paymentMethod", "status", "createdAt", "updatedAt"]
+    },
+    "LibraryEntry": {
+      "title": "LibraryEntry",
+      "description": "Delivered eBook entitlement granted after verified payment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ebookId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "ebookTitle": { "type": "string" },
+        "author": { "type": "string" },
+        "coverImageKey": { "type": "string" },
+        "category": { "type": "string" },
+        "languageTag": { "type": "string" },
+        "lastOpenedPage": { "type": "integer" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ebookId", "orderId", "ebookTitle", "author", "coverImageKey", "category", "languageTag", "lastOpenedPage", "grantedAt"]
+    },
+    "StorePaymentConfig": {
+      "title": "StorePaymentConfig",
+      "description": "Merchant UPI & verification endpoint configuration managed by Admin.",
+      "type": "object",
+      "properties": {
+        "merchantUpiId": { "type": "string" },
+        "merchantName": { "type": "string" },
+        "verificationEndpointUrl": { "type": "string" },
+        "supportEmail": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["merchantUpiId", "merchantName", "verificationEndpointUrl", "supportEmail", "supportPhone", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support request linked to user account and optional order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "orderId": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile documents."
+    },
+    "/users/{userId}/library/{ebookId}": {
+      "schema": { "$ref": "#/entities/LibraryEntry" },
+      "description": "Verified eBook entitlements unlocked for each user."
+    },
+    "/ebooks/{ebookId}": {
+      "schema": { "$ref": "#/entities/Ebook" },
+      "description": "Bilingual eBook store catalog."
+    },
+    "/ebook_assets/{ebookId}": {
+      "schema": { "$ref": "#/entities/EbookAsset" },
+      "description": "Protected PDF links and content metadata gated by verified library entitlement."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "UPI payment orders and backend verification status."
+    },
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StorePaymentConfig" },
+      "description": "Merchant UPI and support configuration."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer support tickets."
+    }
+  }
+}
